@@ -114,6 +114,40 @@ TEST_CASE("bateria avisa quando não há bateria", "[mac]") {
     REQUIRE_FALSE(mac.handle(make_cmd("bateria")).ok);
 }
 
+TEST_CASE("avisar passa título e texto como argumentos, sem virar comando", "[mac]") {
+    Calls calls;
+    jarvis::mac::MacModule mac(
+        [&calls](const std::vector<std::string>& a) {
+            calls.push_back(a);
+            return jarvis::mac::RunResult{0, ""};
+        },
+        "/x/Jarvis.app");
+
+    const std::string text = "\"; do shell script \"ls\" $(ls) -n";
+    REQUIRE(mac.handle(make_cmd("avisar", {{"title", "Jarvis"}, {"text", text}})).ok);
+    REQUIRE(calls ==
+            Calls{{"/usr/bin/open", "-n", "-g", "/x/Jarvis.app", "--args", "Jarvis", text}});
+
+    calls.clear();
+    REQUIRE_FALSE(mac.handle(make_cmd("avisar", {{"title", "Jarvis"}})).ok);
+    REQUIRE_FALSE(mac.handle(make_cmd("avisar", {{"title", ""}, {"text", "x"}})).ok);
+    REQUIRE_FALSE(mac.handle(make_cmd("avisar", {{"title", "x"}, {"text", 3}})).ok);
+    REQUIRE_FALSE(
+        mac.handle(make_cmd("avisar", {{"title", "x"}, {"text", std::string(1001, 'a')}})).ok);
+    REQUIRE(calls.empty());
+}
+
+TEST_CASE("avisar sem o mini-app ou com falha dele responde erro", "[mac]") {
+    Calls calls;
+    auto without_app = fake_mac(calls, "");
+    REQUIRE_FALSE(without_app.handle(make_cmd("avisar", {{"title", "a"}, {"text", "b"}})).ok);
+    REQUIRE(calls.empty());
+
+    jarvis::mac::MacModule broken(
+        [](const std::vector<std::string>&) { return jarvis::mac::RunResult{1, ""}; }, "/x.app");
+    REQUIRE_FALSE(broken.handle(make_cmd("avisar", {{"title", "a"}, {"text", "b"}})).ok);
+}
+
 TEST_CASE("run_program devolve a saída e o código, sem interpretar shell", "[mac]") {
     const auto echo = jarvis::mac::run_program({"/bin/echo", "$HOME; ls"});
     REQUIRE(echo.exit_code == 0);
