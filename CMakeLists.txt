@@ -16,6 +16,7 @@ include(CompilerWarnings)
 add_subdirectory(core)
 add_subdirectory(modules)
 add_subdirectory(apps/cli)
+add_subdirectory(apps/mac)
 
 option(JARVIS_BUILD_TESTS "Compilar os testes automatizados" ON)
 
