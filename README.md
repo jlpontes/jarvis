@@ -66,6 +66,21 @@ Opções do CMake:
 
 Os dados ficam em `~/.jarvis/jarvis.db` (SQLite).
 
+### As mãos no Mac (`jarvis-mac`)
+
+`jarvis-mac` é um cliente para outros programas: lê um `Command` em JSON na entrada padrão e
+responde uma `Response` em JSON. O [jarvis-app](https://github.com/jlpontes/jarvis-app) usa esse
+programa para mexer no computador. Ele não abre banco de dados.
+
+```bash
+echo '{"module": "mac", "action": "bateria"}' | ./build/debug/apps/mac/jarvis-mac
+echo '{"module": "mac", "action": "volume", "args": {"level": 30}}' | ./build/debug/apps/mac/jarvis-mac
+echo '{"module": "mac", "action": "abrir", "args": {"app": "Notas"}}' | ./build/debug/apps/mac/jarvis-mac
+```
+
+Só existem quatro ações (`abrir`, `apps`, `volume`, `bateria`), e `abrir` aceita apenas os
+aplicativos de `modules/mac/src/app_catalog.cpp`. Nada passa por um shell.
+
 ## Estrutura
 
 ```
@@ -73,10 +88,12 @@ core/                  libjarvis (jarvis::core): Command/Response, IModule, Modu
 modules/
   tasks/               tarefas (SQLite, padrão Repository)
   clock/               relógio
+  mac/                 mãos no Mac: abrir apps, volume, bateria
   ping/                módulo de teste
     include/jarvis/<nome>/   headers públicos
     src/                     implementação e headers privados
 apps/cli/              executável `jarvis`
+apps/mac/              executável `jarvis-mac` (JSON na entrada e na saída)
 tests/                 testes com Catch2 (core/ e modules/)
 cmake/                 funções CMake do projeto (avisos do compilador)
 ```
@@ -110,6 +127,7 @@ humanos e dados em JSON para máquinas.
 - [ ] Tarefas v2: prazo e prioridade
 
 **Fase 2: sair do terminal**
+- [x] Módulo `mac` e cliente JSON, usados pelo jarvis-app
 - [ ] Servidor HTTP
 - [ ] Bot do Telegram
 - [ ] Deploy 24h
