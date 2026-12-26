@@ -13,7 +13,8 @@ namespace jarvis::mac {
 // e só abre os aplicativos permitidos em app_catalog.cpp.
 class MacModule final : public jarvis::IModule {
 public:
-    explicit MacModule(Runner runner = run_program);
+    // notifier_app: caminho do mini-app que mostra os avisos. Vazio = avisos desligados.
+    explicit MacModule(Runner runner = run_program, std::string notifier_app = "");
 
     std::string name() const override;
     std::vector<jarvis::ActionInfo> actions() const override;
@@ -24,8 +25,10 @@ private:
     jarvis::Response list_apps() const;
     jarvis::Response volume(const jarvis::Command& cmd) const;
     jarvis::Response battery() const;
+    jarvis::Response notify(const jarvis::Command& cmd) const;
 
     Runner run_;
+    std::string notifier_app_;
 };
 
 }  // namespace jarvis::mac

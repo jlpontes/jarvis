@@ -15,6 +15,10 @@ constexpr const char* kReadVolume =
     "set vs to get volume settings\n"
     "return (output volume of vs as text) & \",\" & (output muted of vs as text)";
 
+// Em bytes: uma letra com acento ocupa dois. A tela corta bem antes disso.
+constexpr std::size_t kMaxTitle = 200;
+constexpr std::size_t kMaxText = 1000;
+
 std::string allowed_apps() {
     std::string text;
     for (const App& app : app_catalog()) {
@@ -25,7 +29,8 @@ std::string allowed_apps() {
 
 }  // namespace
 
-MacModule::MacModule(Runner runner) : run_(std::move(runner)) {}
+MacModule::MacModule(Runner runner, std::string notifier_app)
+    : run_(std::move(runner)), notifier_app_(std::move(notifier_app)) {}
 
 std::string MacModule::name() const {
     return "mac";
@@ -37,6 +42,7 @@ std::vector<jarvis::ActionInfo> MacModule::actions() const {
         {"apps", "Lista os aplicativos que podem ser abertos"},
         {"volume", "Mostra ou muda o volume: {\"level\": 0-100, \"muted\": true|false}"},
         {"bateria", "Mostra a carga da bateria"},
+        {"avisar", "Mostra um aviso na tela: {\"title\": \"Jarvis\", \"text\": \"...\"}"},
     };
 }
 
@@ -52,6 +58,9 @@ jarvis::Response MacModule::handle(const jarvis::Command& cmd) {
     }
     if (cmd.action == "bateria") {
         return battery();
+    }
+    if (cmd.action == "avisar") {
+        return notify(cmd);
     }
     return jarvis::Response::error("Ação desconhecida: " + cmd.action);
 }
@@ -144,6 +153,30 @@ jarvis::Response MacModule::battery() const {
     return jarvis::Response::success(
         "Bateria em " + std::to_string(percent) + "%, " + where + ".",
         {{"percent", percent}, {"charging", charging}, {"plugged_in", plugged}});
+}
+
+jarvis::Response MacModule::notify(const jarvis::Command& cmd) const {
+    if (notifier_app_.empty()) {
+        return jarvis::Response::error("Os avisos na tela não estão instalados.");
+    }
+    if (!cmd.args.contains("title") || !cmd.args["title"].is_string() ||
+        !cmd.args.contains("text") || !cmd.args["text"].is_string()) {
+        return jarvis::Response::error("O aviso precisa de título e texto.");
+    }
+    const std::string title = cmd.args["title"].get<std::string>();
+    const std::string text = cmd.args["text"].get<std::string>();
+    if (title.empty() || text.empty() || title.size() > kMaxTitle || text.size() > kMaxText) {
+        return jarvis::Response::error("Aviso vazio ou longo demais.");
+    }
+
+    // -n: um processo por aviso. -g: não rouba o foco da janela em uso.
+    // O texto viaja como argumento do mini-app, nunca dentro de um script.
+    const RunResult result =
+        run_({"/usr/bin/open", "-n", "-g", notifier_app_, "--args", title, text});
+    if (result.exit_code != 0) {
+        return jarvis::Response::error("Não consegui mostrar o aviso.");
+    }
+    return jarvis::Response::success("Aviso enviado.", nullptr);
 }
 
 }  // namespace jarvis::mac

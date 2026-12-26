@@ -78,7 +78,7 @@ echo '{"module": "mac", "action": "volume", "args": {"level": 30}}' | ./build/de
 echo '{"module": "mac", "action": "abrir", "args": {"app": "Notas"}}' | ./build/debug/apps/mac/jarvis-mac
 ```
 
-Só existem quatro ações (`abrir`, `apps`, `volume`, `bateria`), e `abrir` aceita apenas os
+Só existem cinco ações (`abrir`, `apps`, `volume`, `bateria`, `avisar`), e `abrir` aceita apenas os
 aplicativos de `modules/mac/src/app_catalog.cpp`. Nada passa por um shell.
 
 ## Estrutura
@@ -88,7 +88,7 @@ core/                  libjarvis (jarvis::core): Command/Response, IModule, Modu
 modules/
   tasks/               tarefas (SQLite, padrão Repository)
   clock/               relógio
-  mac/                 mãos no Mac: abrir apps, volume, bateria
+  mac/                 mãos no Mac: abrir apps, volume, bateria, avisos na tela
   ping/                módulo de teste
     include/jarvis/<nome>/   headers públicos
     src/                     implementação e headers privados

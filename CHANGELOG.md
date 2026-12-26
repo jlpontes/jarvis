@@ -2,6 +2,10 @@
 
 O número segue `MAIOR.MENOR.CORREÇÃO`. Abaixo de 1.0 o projeto ainda está em construção.
 
+## 0.2.0 (2026-12-25)
+
+- Módulo `mac`: ação `avisar`, que mostra um aviso na tela pelo mini-app do jarvis-app.
+
 ## 0.1.0 (2026-12-25)
 
 Primeira versão numerada.

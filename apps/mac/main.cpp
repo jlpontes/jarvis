@@ -3,11 +3,14 @@
 //
 //   echo '{"module": "mac", "action": "bateria", "args": {}}' | jarvis-mac
 //
+// JARVIS_NOTIFIER_APP: caminho do mini-app de avisos, que o jarvis-app instala.
 // Não abre banco nenhum: os dados moram no jarvis-app.
 
+#include <cstdlib>
 #include <exception>
 #include <iostream>
 #include <memory>
+#include <string>
 
 #include <nlohmann/json.hpp>
 
@@ -37,7 +40,9 @@ int main() {
         cmd.args = input.value("args", nlohmann::json::object());
 
         jarvis::ModuleRegistry registry;
-        registry.add(std::make_unique<jarvis::mac::MacModule>());
+        const char* notifier = std::getenv("JARVIS_NOTIFIER_APP");
+        registry.add(std::make_unique<jarvis::mac::MacModule>(
+            jarvis::mac::run_program, notifier != nullptr ? std::string(notifier) : ""));
         return answer(registry.dispatch(cmd));
     } catch (const nlohmann::json::exception&) {
         return answer(jarvis::Response::error("Entrada inválida: esperava um Command em JSON."));
